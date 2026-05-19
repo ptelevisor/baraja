@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Baraja Española</title>
+
+    <meta name="theme-color" content="#111111">
+
+    <link rel="manifest" href="manifest.json">
+
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #111;
+            font-family: Arial, sans-serif;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        /* =========================
+   PALOS
+========================= */
+
+        #palos {
+            min-height: 100vh;
+
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+
+            gap: 18px;
+
+            padding: 18px;
+        }
+
+        .palo {
+            background: #1d1d1d;
+
+            border: 2px solid #2d2d2d;
+
+            border-radius: 28px;
+
+            padding: 16px;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
+            cursor: pointer;
+
+            transition: 0.15s;
+        }
+
+        .palo:active {
+            transform: scale(0.97);
+        }
+
+        .palo img {
+            width: 100%;
+            border-radius: 18px;
+            margin-bottom: 12px;
+        }
+
+        .nombre {
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* =========================
+   VISOR
+========================= */
+
+        #visor {
+            display: none;
+
+            min-height: 100vh;
+
+            padding: 14px;
+        }
+
+        .topo {
+            display: flex;
+            align-items: center;
+
+            gap: 12px;
+
+            margin-bottom: 18px;
+        }
+
+        #volver {
+            width: 44px;
+            height: 44px;
+
+            border: none;
+
+            border-radius: 12px;
+
+            background: #333;
+
+            color: white;
+
+            font-size: 22px;
+
+            cursor: pointer;
+        }
+
+        #titulo {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        /* =========================
+   GRID CARTAS
+========================= */
+
+        #cartas {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+
+            gap: 14px;
+        }
+
+        .carta {
+            background: #1e1e1e;
+
+            border-radius: 18px;
+
+            overflow: hidden;
+
+            cursor: pointer;
+
+            transition: 0.15s;
+        }
+
+        .carta:active {
+            transform: scale(0.97);
+        }
+
+        .carta img {
+            width: 100%;
+            display: block;
+        }
+
+        /* =========================
+   ZOOM
+========================= */
+
+        #zoom {
+            position: fixed;
+            inset: 0;
+
+            background: rgba(0, 0, 0, 0.96);
+
+            display: none;
+
+            justify-content: center;
+            align-items: center;
+
+            z-index: 999;
+        }
+
+        #imagenZoom {
+            width: 95%;
+            max-height: 95vh;
+
+            object-fit: contain;
+
+            border-radius: 14px;
+        }
+
+        #cerrar {
+            position: absolute;
+
+            top: 15px;
+            right: 15px;
+
+            width: 48px;
+            height: 48px;
+
+            border: none;
+
+            border-radius: 50%;
+
+            background: white;
+            color: black;
+
+            font-size: 24px;
+            font-weight: bold;
+
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="palos">
+
+        <div class="palo" onclick="abrirPalo('oro','OROS')">
+
+            <img src="oro 00.jpg">
+
+            <div class="nombre">OROS</div>
+
+        </div>
+
+        <div class="palo" onclick="abrirPalo('copa','COPAS')">
+
+            <img src="copa 00.jpg">
+
+            <div class="nombre">COPAS</div>
+
+        </div>
+
+        <div class="palo" onclick="abrirPalo('espada','ESPADAS')">
+
+            <img src="espada 00.jpg">
+
+            <div class="nombre">ESPADAS</div>
+
+        </div>
+
+        <div class="palo" onclick="abrirPalo('mazo','MAZOS')">
+
+            <img src="mazo 00.jpg">
+
+            <div class="nombre">MAZOS</div>
+
+        </div>
+
+    </div>
+
+    <div id="visor">
+
+        <div class="topo">
+
+            <button id="volver" onclick="volver()">←</button>
+
+            <div id="titulo"></div>
+
+        </div>
+
+        <div id="cartas"></div>
+
+    </div>
+
+    <div id="zoom">
+
+        <button id="cerrar" onclick="cerrarZoom()">✕</button>
+
+        <img id="imagenZoom">
+
+    </div>
+
+    <script>
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js');
+        }
+
+        const palos = document.getElementById("palos");
+        const visor = document.getElementById("visor");
+        const cartas = document.getElementById("cartas");
+        const titulo = document.getElementById("titulo");
+
+        const zoom = document.getElementById("zoom");
+        const imagenZoom = document.getElementById("imagenZoom");
+
+        const numeros = [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07",
+            "10",
+            "11",
+            "12"
+        ];
+
+        function abrirPalo(tipo, texto) {
+
+            palos.style.display = "none";
+
+            visor.style.display = "block";
+
+            titulo.textContent = texto;
+
+            cartas.innerHTML = "";
+
+            numeros.forEach(numero => {
+
+                let jpg = `${tipo} ${numero}.jpg`;
+
+                let carta = document.createElement("div");
+
+                carta.className = "carta";
+
+                carta.innerHTML = `
+            <img src="${jpg}">
+        `;
+
+                carta.onclick = () => abrirZoom(jpg);
+
+                cartas.appendChild(carta);
+
+            });
+
+        }
+
+        function volver() {
+
+            visor.style.display = "none";
+
+            palos.style.display = "grid";
+        }
+
+        function abrirZoom(imagen) {
+
+            imagenZoom.src = imagen;
+
+            zoom.style.display = "flex";
+        }
+
+        function cerrarZoom() {
+
+            zoom.style.display = "none";
+
+            imagenZoom.src = "";
+        }
+
+    </script>
+
+</body>
+
+</html>
